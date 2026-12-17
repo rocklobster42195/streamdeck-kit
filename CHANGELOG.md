@@ -4,6 +4,15 @@ All notable changes to `@rocklobster42195/streamdeck-kit`. The format follows [K
 
 ## [Unreleased]
 
+### Added
+
+- **Volume dial: a "bar" look** (`gauge: 'bar'`) on Stream Deck's own layout `$B1`, as Elgato's Volume Controller: name, speaker icon, percentage and a bar, on the touch strip's own background (`renderVolumeBar`, `VOLUME_BAR_LAYOUT`, `VolumeBarFeedback`; `VolumeDials` option `drawBar`). The speaker is drawn in outline, its waves follow the volume, muted it is struck through in red; a chosen icon replaces it. The bar is white (dimmed grey when muted); the dial's key colour does not apply to it. A dial with this look has no room for a Panorama slice.
+- **Volume dial: `stripBackground: 'transparent'`** leaves out the dark fill behind ring, pie and open ring, so the touch strip's own background shows through (default `'black'`, as before). A Panorama slice behind the dial still wins.
+
+### Changed
+
+- For plugins: `VolumeDialGauge` has a fourth value, `'bar'`, and `VolumeDialSettings` a new `stripBackground`. A plugin that does not offer them in its property inspector is not affected. `VolumeDialAction` switches a dial to `$B1` itself and back to the dial's own layout `layouts/canvas.json` of the plugin's manifest, so that path must be the plugin's layout (it is the one the kit has always drawn into). A plugin that draws its own dial (not with `VolumeDialAction`) can use `renderVolumeBar` and `stripImage(..., 'none')`.
+
 ## [0.1.0-alpha.43] — 2026-10-25
 
 ### Added

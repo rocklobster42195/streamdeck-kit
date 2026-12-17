@@ -3,7 +3,8 @@
 // what was turned at once until the player confirms (or HOLD_MS ran out); only the latest value is
 // sent, a few times a second. The look is Sonos Controller's (render/volume-dial.ts). SDK-free.
 import { glide } from '../render/glide.js';
-import { renderVolumeDial, type VolumeDialGauge } from '../render/volume-dial.js';
+import { renderVolumeDial, type StripBackground, type VolumeDialGauge, type VolumeDialView } from '../render/volume-dial.js';
+import { renderVolumeBar, type VolumeBarFeedback } from '../render/volume-bar.js';
 import { ACTIVE_PLAYER, type Player, type PlayerBoard } from '../players/players.js';
 import { KEY_GREY, resolveKeyColor } from '../players/key-color.js';
 import { LatestSender } from '../util/latest-sender.js';
@@ -15,6 +16,8 @@ export type VolumeDialSettings = {
     /** The volume a tap recalls (default 20); a long tap saves the current one. */
     preset?: number | string;
     gauge?: VolumeDialGauge;
+    /** Behind ring, pie or open ring; the bar look is always transparent. */
+    stripBackground?: StripBackground;
     align?: 'left' | 'center' | 'right';
     showText?: boolean;
     /** MDI icon name: in the ring, or in the opening of the open ring. */
@@ -33,6 +36,8 @@ export type VolumeDialsOptions = {
     board: Pick<PlayerBoard, 'resolve' | 'send' | 'onChange'> & Partial<Pick<PlayerBoard, 'status'>>;
     /** Draws a dial; `underlay` is the row's Panorama slice, if the dial takes part. */
     draw: (id: string, image: string) => void;
+    /** Draws a dial with the 'bar' look into the layout $B1; without it such a dial shows the ring. */
+    drawBar?: (id: string, feedback: VolumeBarFeedback) => void;
     defaultPlayer?: string;
     /** Percent per tick when the dial has no setting. */
     defaultStep?: number;
@@ -219,12 +224,13 @@ export class VolumeDials {
         const color = usable && !grey ? resolveKeyColor(s.keyColor, { cover: p!.color, row: this.o.rowColor?.(id) }) : KEY_GREY;
         // The ring glides to a new volume; the number shows the target at once
         const ring = usable ? glide(`volume-dial-${id}`, shown.volume, () => this.render(id)) : 0;
-        const image = renderVolumeDial({
+        const view: VolumeDialView = {
             name: s.title?.trim() || (p ? p.name : this.o.noPlayerLabel()),
             volume: shown.volume,
             gaugeVolume: ring,
             muted: shown.muted,
             gauge: s.gauge,
+            stripBackground: s.stripBackground,
             align: s.align,
             showText: s.showText,
             color,
@@ -234,7 +240,17 @@ export class VolumeDials {
             saved: (d.savedUntil ?? 0) > this.now(),
             underlay: this.o.underlay?.(id),
             status: p ? this.o.board.status?.(p, undefined, 'volume') : undefined,
-        });
+        };
+        if (s.gauge === 'bar' && this.o.drawBar) {
+            // The bar stays white, as its neighbours (the key colour is for the gauges)
+            const feedback = renderVolumeBar({ ...view, color: undefined });
+            const key = JSON.stringify(feedback);
+            if (key === d.last) return;
+            d.last = key;
+            this.o.drawBar(id, feedback);
+            return;
+        }
+        const image = renderVolumeDial(view);
         if (image === d.last) return;
         d.last = image;
         this.o.draw(id, image);

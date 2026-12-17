@@ -11,7 +11,11 @@ import { volumeIcon } from '../transport/volume-keys.js';
 import { statusBadge, type StatusKind } from './status-badge.js';
 import { mdiTimerSand } from '@mdi/js';
 
-export type VolumeDialGauge = 'ring' | 'pie' | 'open';
+/** 'bar' is Stream Deck's own layout (volume-bar.ts), the others are drawn here. */
+export type VolumeDialGauge = 'ring' | 'pie' | 'open' | 'bar';
+
+/** 'transparent' leaves the touch strip's own background visible (an effect behind the dial wins). */
+export type StripBackground = 'black' | 'transparent';
 
 export type VolumeDialView = {
     name: string;
@@ -21,6 +25,7 @@ export type VolumeDialView = {
     gaugeVolume?: number;
     muted: boolean;
     gauge?: VolumeDialGauge;
+    stripBackground?: StripBackground;
     align?: 'left' | 'center' | 'right';
     showText?: boolean;
     /** The gauge's colour. */
@@ -53,10 +58,12 @@ export function renderVolumeDial(v: VolumeDialView): string {
     const volume = Math.round(Math.min(100, Math.max(0, v.volume)));
     const parts: string[] = [];
     let scrim = '';
+    // undefined = the strip's usual dark fill
+    const fillBehind = v.stripBackground === 'transparent' && !v.underlay ? 'none' : undefined;
 
     if (v.saved) {
         parts.push(mdi('M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z', cx - 38, 12, 76, SAVED));
-        return stripImage(parts, undefined, v.underlay ? v.underlay + (isFlat(v.underlay) ? '' : scrimDisc(cx, 50, 42)) : undefined);
+        return stripImage(parts, fillBehind, v.underlay ? v.underlay + (isFlat(v.underlay) ? '' : scrimDisc(cx, 50, 42)) : undefined);
     }
 
     // Gauge
@@ -110,5 +117,5 @@ export function renderVolumeDial(v: VolumeDialView): string {
         );
     }
     if (v.status === 'failed') parts.push(statusBadge(v.status, 4, 80));
-    return stripImage(parts, undefined, v.underlay ? v.underlay + (isFlat(v.underlay) ? '' : scrim) : undefined);
+    return stripImage(parts, fillBehind, v.underlay ? v.underlay + (isFlat(v.underlay) ? '' : scrim) : undefined);
 }

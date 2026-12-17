@@ -100,3 +100,45 @@ describe('VolumeDials', () => {
         expect(images.at(-1)).toContain('No player');
     });
 });
+
+describe('VolumeDials looks', () => {
+    it('bar: feedback for $B1 instead of a picture, muted greys the bar', async () => {
+        const fake = fakeBoard({ volume: 34, muted: false, can: ['volume', 'mute'] });
+        const bars: { title: string; value: string; indicator: { value: number; bar_fill_c: string } }[] = [];
+        const images: string[] = [];
+        const d = new VolumeDials({
+            board: fake.board as never,
+            draw: (_id, img) => images.push(img),
+            drawBar: (_id, f) => bars.push(f),
+            mutedLabel: () => 'Muted',
+            noPlayerLabel: () => 'No player',
+        });
+        all.push(d);
+        d.show('bar-dial', { gauge: 'bar' });
+        expect(bars.at(-1)).toMatchObject({ title: 'Room', value: '34%', indicator: { value: 34, bar_fill_c: '#ffffff' } });
+        fake.set({ muted: true });
+        expect(bars.at(-1)).toMatchObject({ value: 'Muted', indicator: { bar_fill_c: '#454545' } });
+        expect(images).toHaveLength(0);
+    });
+
+    it('transparent: no dark fill behind the dial, except under a Panorama slice', () => {
+        const fake = fakeBoard({ volume: 34, muted: false });
+        const images: string[] = [];
+        let underlay: string | undefined = undefined;
+        const d = new VolumeDials({
+            board: fake.board as never,
+            draw: (_id, img) => images.push(svgOf(img)),
+            underlay: () => underlay,
+            mutedLabel: () => 'Muted',
+            noPlayerLabel: () => 'No player',
+        });
+        all.push(d);
+        d.show('a', {});
+        expect(images.at(-1)).toContain('fill="#0a0a0a"');
+        d.show('a', { stripBackground: 'transparent' });
+        expect(images.at(-1)).not.toContain('#0a0a0a');
+        underlay = '<g id="slice"/>';
+        d.show('a', { stripBackground: 'transparent' });
+        expect(images.at(-1)).toContain('#0a0a0a');
+    });
+});

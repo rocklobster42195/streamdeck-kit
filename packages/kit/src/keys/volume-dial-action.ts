@@ -12,11 +12,15 @@ import streamDeck, {
     type WillDisappearEvent,
 } from '@elgato/streamdeck';
 import type { JsonObject } from '@elgato/utils';
+import { VOLUME_BAR_LAYOUT, type VolumeBarFeedback } from '../render/volume-bar.js';
 import { VolumeDials, type VolumeDialSettings, type VolumeDialsOptions } from '../transport/volume-dials.js';
 
 type Settings = VolumeDialSettings & JsonObject;
 
-export type VolumeDialActionOptions<S extends Settings> = Omit<VolumeDialsOptions, 'draw' | 'rowColor' | 'savePreset'> & {
+/** The dial's own layout in the manifest: one pixmap over the whole segment. */
+const CANVAS_LAYOUT = 'layouts/canvas.json';
+
+export type VolumeDialActionOptions<S extends Settings> = Omit<VolumeDialsOptions, 'draw' | 'drawBar' | 'rowColor' | 'savePreset'> & {
     rowColor?: (deviceId: string) => string | undefined;
     /** Older settings (SO-C: deviceIp, presetVolume) as the dial's own; return undefined to leave them. */
     migrate?: (settings: S) => S | undefined;
@@ -38,6 +42,7 @@ export class VolumeDialAction<S extends Settings = Settings> extends SingletonAc
         this.dials = new VolumeDials({
             ...options,
             draw: (id, image) => this.draw(id, image),
+            drawBar: (id, feedback) => this.drawBar(id, feedback),
             rowColor: (id) => {
                 const s = this.shown.get(id);
                 return s ? options.rowColor?.(s.action.device.id) : undefined;
@@ -70,6 +75,8 @@ export class VolumeDialAction<S extends Settings = Settings> extends SingletonAc
             void ev.action.setSettings(migrated);
         }
         this.shown.set(ev.action.id, { action: ev.action, settings });
+        // Before anything draws: the manifest's layout is the canvas, so only the bar needs a switch
+        if (settings.gauge === 'bar') this.layout(ev.action, VOLUME_BAR_LAYOUT);
         this.options.onShown?.(ev.action, settings);
         this.dials.show(ev.action.id, settings);
     }
@@ -83,7 +90,13 @@ export class VolumeDialAction<S extends Settings = Settings> extends SingletonAc
     override onDidReceiveSettings(ev: DidReceiveSettingsEvent<S>): void {
         const s = this.shown.get(ev.action.id);
         if (!s || !ev.action.isDial()) return;
+        const wasBar = s.settings.gauge === 'bar';
         s.settings = ev.payload.settings;
+        const isBar = s.settings.gauge === 'bar';
+        if (wasBar !== isBar) {
+            s.image = undefined;
+            this.layout(ev.action, isBar ? VOLUME_BAR_LAYOUT : CANVAS_LAYOUT);
+        }
         this.options.onSettings?.(ev.action, s.settings);
         this.dials.show(ev.action.id, s.settings);
     }
@@ -111,6 +124,16 @@ export class VolumeDialAction<S extends Settings = Settings> extends SingletonAc
             streamDeck.logger.warn('[volume-dial] failed', e);
             await action.showAlert();
         }
+    }
+
+    private layout(action: DialAction<S>, layout: string): void {
+        void action.setFeedbackLayout(layout).catch((e) => streamDeck.logger.warn('[volume-dial] setFeedbackLayout failed', e));
+    }
+
+    private drawBar(id: string, feedback: VolumeBarFeedback): void {
+        const s = this.shown.get(id);
+        if (!s) return;
+        void s.action.setFeedback(feedback).catch((e) => streamDeck.logger.warn('[volume-dial] setFeedback failed', e));
     }
 
     private draw(id: string, image: string): void {
