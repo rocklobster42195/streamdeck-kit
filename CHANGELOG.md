@@ -4,6 +4,8 @@ All notable changes to `@rocklobster42195/streamdeck-kit`. The format follows [K
 
 ## [Unreleased]
 
+## [0.1.0-alpha.44] — 2026-12-17
+
 ### Added
 
 - **Volume dial: a "bar" look** (`gauge: 'bar'`) on Stream Deck's own layout `$B1`, as Elgato's Volume Controller: name, speaker icon, percentage and a bar, on the touch strip's own background (`renderVolumeBar`, `VOLUME_BAR_LAYOUT`, `VolumeBarFeedback`; `VolumeDials` option `drawBar`). The speaker is drawn in outline, its waves follow the volume, muted it is struck through in red; a chosen icon replaces it. The bar is white (dimmed grey when muted); the dial's key colour does not apply to it. A dial with this look has no room for a Panorama slice.
