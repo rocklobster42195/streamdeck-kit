@@ -28,7 +28,7 @@ export function registerStatesCurrent(fn: CurrentValue): void {
  * (multi-state/index.ts): one row per state with its value, a name, a colour and an icon (searched
  * through the plugin's "mdi-icons" list). Values are typed, or with `value-source` picked from the
  * plugin's list (e.g. audio devices; the name then defaults to the item's). Rows can be added, moved
- * up and removed. Stored as [{ value, label?, icon?, color? }].
+ * up and down, and removed. Stored as [{ value, label?, icon?, color? }].
  */
 export class PiStates extends HTMLElement {
     /** Icon name → path ("" when unknown), from the plugin's icon list. */
@@ -143,6 +143,7 @@ export class PiStates extends HTMLElement {
                     <input class="pi-input pi-state-label" type="text" placeholder="${escapeHtml(t('kit.state_label'))}" value="${escapeHtml(r.label ?? '')}"/>
                     <pi-swatch class="pi-color" value="${escapeHtml(r.color || COLORS[0])}"></pi-swatch>
                     <button type="button" class="pi-icon-button pi-state-up" title="${escapeHtml(t('kit.state_up'))}" ${i === 0 ? 'disabled' : ''}>↑</button>
+                    <button type="button" class="pi-icon-button pi-state-down" title="${escapeHtml(t('kit.state_down'))}" ${i === rows.length - 1 ? 'disabled' : ''}>↓</button>
                     <button type="button" class="pi-icon-button pi-state-remove" title="${escapeHtml(t('kit.threshold_remove'))}">×</button>
                 </div>
                 ${this.picking === i ? `<div class="pi-state-picker"><input class="pi-input pi-state-search" type="search" placeholder="${escapeHtml(t('kit.icon_search'))}"/><div class="pi-icon-grid pi-state-results"></div></div>` : ''}`,
@@ -176,15 +177,18 @@ export class PiStates extends HTMLElement {
                 this.save(this.rows.filter((_, i) => i !== rowOf(el)));
             }),
         );
-        this.querySelectorAll<HTMLElement>('.pi-state-up').forEach((el) =>
-            el.addEventListener('click', () => {
-                const i = rowOf(el);
-                const next = this.rows;
-                [next[i - 1], next[i]] = [next[i], next[i - 1]];
-                this.picking = -1;
-                this.save(next);
-            }),
-        );
+        const move = (selector: string, by: number) =>
+            this.querySelectorAll<HTMLElement>(selector).forEach((el) =>
+                el.addEventListener('click', () => {
+                    const i = rowOf(el);
+                    const next = this.rows;
+                    [next[i + by], next[i]] = [next[i], next[i + by]];
+                    this.picking = -1;
+                    this.save(next);
+                }),
+            );
+        move('.pi-state-up', -1);
+        move('.pi-state-down', 1);
         this.querySelectorAll<HTMLElement>('.pi-state-icon').forEach((el) =>
             el.addEventListener('click', () => {
                 const i = rowOf(el);

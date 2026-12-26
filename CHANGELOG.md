@@ -4,6 +4,10 @@ All notable changes to `@rocklobster42195/streamdeck-kit`. The format follows [K
 
 ## [Unreleased]
 
+### Added
+
+- **`<pi-states>`: a "Move down" arrow** next to "Move up" in the Multi-state key's list.
+
 ## [0.1.0-alpha.44] — 2026-12-17
 
 ### Added
