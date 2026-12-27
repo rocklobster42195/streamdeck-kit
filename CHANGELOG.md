@@ -4,6 +4,14 @@ All notable changes to `@rocklobster42195/streamdeck-kit`. The format follows [K
 
 ## [Unreleased]
 
+### Added
+
+- **A soft shadow on transparent dials:** `stripImage` with the background "none" lays the keys' shadow under rings, symbols and texts, so they stay readable on a bright touch strip (Volume dial, level strip in Ring, Pie and Open ring, messages). Not where dark boxes do that already (Digital, or an effect's scrims). `stripShadow(svg)` is the same for a drawing of your own.
+
+### Changed
+
+- **Volume dial with `stripBackground: "transparent"` in a Panorama:** the effect is drawn over the touch strip's own background now, without a dark fill, as on the level strip.
+
 ## [0.1.0-alpha.51] — 2026-12-27
 
 ### Added

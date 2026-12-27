@@ -1,14 +1,20 @@
 // Stream Deck + touch-strip segments: 200×100 SVG, sent as the pixmap of a full-canvas dial layout.
 // Text uses Arial (renders reliably on the device) and is measured with real Arial glyph widths
 // (text-width.ts).
+import { stripShadow } from "./shadow.js";
 import { measureArialWidth, truncateToWidth, wrapToWidth } from "./text-width.js";
 
 export const STRIP_W = 200;
 export const STRIP_H = 100;
 
-/** Full strip image. `underlay` (e.g. a panorama effect slice) is drawn between background and content. */
-export function stripImage(parts: string[], background = "#0a0a0a", underlay = ""): string {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${STRIP_W}" height="${STRIP_H}" viewBox="0 0 ${STRIP_W} ${STRIP_H}"><defs><clipPath id="strip"><rect width="${STRIP_W}" height="${STRIP_H}"/></clipPath></defs><rect width="${STRIP_W}" height="${STRIP_H}" fill="${background}"/>${underlay ? `<g clip-path="url(#strip)">${underlay}</g>` : ""}${parts.join("")}</svg>`;
+/**
+ * Full strip image. `underlay` (e.g. a panorama effect slice) is drawn between background and content.
+ * With the background "none" the touch strip's own shows through; the drawing then gets a soft shadow,
+ * unless an underlay brings its scrims.
+ */
+export function stripImage(parts: string[], background = "#0a0a0a", underlay = "", shadow = background === "none" && (!underlay || isFlat(underlay))): string {
+    const drawing = parts.join("");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${STRIP_W}" height="${STRIP_H}" viewBox="0 0 ${STRIP_W} ${STRIP_H}"><defs><clipPath id="strip"><rect width="${STRIP_W}" height="${STRIP_H}"/></clipPath></defs><rect width="${STRIP_W}" height="${STRIP_H}" fill="${background}"/>${underlay ? `<g clip-path="url(#strip)">${underlay}</g>` : ""}${shadow ? stripShadow(drawing) : ""}${drawing}</svg>`;
     return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 }
 

@@ -4,6 +4,8 @@
 // symbols and texts get a soft dark shadow to stay readable on any picture. A key filled by a picture
 // of its own (a cover) stays as it is.
 
+import { softShadow } from './shadow.js';
+
 export type KeyBackground = 'black' | 'transparent';
 
 let current: KeyBackground = 'black';
@@ -48,23 +50,6 @@ export function parseSvgUri(uri: string | undefined): ParsedSvg | undefined {
     return { attrs: open[1], content: svg.slice(open.index + open[0].length, end), width: width === undefined ? undefined : Number(width) };
 }
 
-// The shadow is the drawing itself in black, laid around it in faint copies: Stream Deck's renderer
-// has no reliable blur filter. Radii on a key of 144, each with the opacity of one copy.
-const RINGS = [
-    { r: 2, opacity: 0.34 },
-    { r: 5, opacity: 0.17 },
-    { r: 9, opacity: 0.07 },
-];
-const DIRECTIONS = 8;
-
-const NO_SHADOW = 'data-kit-no-shadow';
-
-/**
- * Marks a part of a key's picture that needs no shadow on a transparent key: one with dark fields of its
- * own, redrawn many times a second (a meter), where the copies would cost the most. No groups inside.
- */
-export const noShadow = (svg: string): string => `<g ${NO_SHADOW}="1">${svg}</g>`;
-
 /** The plain grounds of the family's keys: black or nearly black. */
 function isBlack(color: string): boolean {
     return color === 'black' || /^#(?:[01][0-9a-f]){3}$/i.test(color) || /^#[01]{3}$/.test(color) || color === 'none';
@@ -84,20 +69,8 @@ export function transparentKey(uri: string | undefined): string | undefined {
     // (also a translucent layer of colour over the whole key, as when it pulses)
     if ([...svg.content.matchAll(full('rect'))].some((m) => !isBlack(/\bfill="([^"]*)"/.exec(m[0])?.[1] ?? 'black'))) return undefined;
     const drawing = svg.content.replace(ground, '');
-    const black = drawing
-        .replace(/<defs\b[\s\S]*?<\/defs>/g, '')
-        .replace(new RegExp(`<g ${NO_SHADOW}="1">[\\s\\S]*?</g>`, 'g'), '')
-        .replace(/<image\b[^>]*\/>/g, '')
-        .replace(full('rect'), '')
-        .replace(/\b(fill|stroke)="(?!none)[^"]*"/g, '$1="#000000"');
-    const copies = RINGS.flatMap(({ r, opacity }) =>
-        Array.from({ length: DIRECTIONS }, (_, i) => {
-            const angle = (i / DIRECTIONS) * 2 * Math.PI;
-            const at = (v: number) => ((v * r * w) / 144).toFixed(3);
-            return `<g opacity="${opacity}" transform="translate(${at(Math.cos(angle))} ${at(Math.sin(angle))})"><use xlink:href="#key-shadow"/></g>`;
-        }),
-    );
+    const shadow = softShadow(drawing.replace(full('rect'), ''), 'key-shadow', w / 144);
     const attrs = svg.attrs.includes('xmlns:xlink') ? svg.attrs : `${svg.attrs} xmlns:xlink="http://www.w3.org/1999/xlink"`;
-    const out = `<svg${attrs}><defs><g id="key-shadow">${black}</g></defs>${copies.join('')}${drawing}</svg>`;
+    const out = `<svg${attrs}>${shadow}${drawing}</svg>`;
     return `data:image/svg+xml;base64,${Buffer.from(out).toString('base64')}`;
 }

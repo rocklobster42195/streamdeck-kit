@@ -184,7 +184,8 @@ function digital(v: LevelStripView): string {
     if (v.caption && !showMute) parts.push(text(192, 81, v.caption, { size: 9, color: INK_GREY, anchor: 'end' }));
     // A muted channel's meter may still move (it can be metered before the mute); dim it
     if (showMute) parts.push(`<rect x="${bx}" y="30" width="${w}" height="22" fill="#000" opacity="0.45"/>`);
-    return stripImage(parts, ground(v), v.background);
+    // Its dark boxes keep it readable, and a shadow for every frame of the meter would cost too much
+    return stripImage(parts, ground(v), v.background, false);
 }
 
 function classic(v: LevelStripView): string {

@@ -37,6 +37,8 @@ describe('level strip', () => {
             expect(svg(renderLevelStrip({ ...view, style }))).toContain(dark);
             expect(svg(renderLevelStrip({ ...view, style, transparent: true }))).not.toContain(dark);
             expect(svg(renderLevelStrip({ ...view, style, transparent: true })).includes('opacity="0.55"')).toBe(style === 'digital');
+            // A shadow where no boxes are
+            expect(svg(renderLevelStrip({ ...view, style, transparent: true })).includes('strip-shadow')).toBe(style !== 'digital');
             const fx = { ...view, style, background: '<g id="fx"/>' };
             expect(svg(renderLevelStrip(fx))).toContain(dark);
             expect(svg(renderLevelStrip({ ...fx, transparent: true }))).toBe(svg(renderLevelStrip(fx)).replace(dark, 'height="100" fill="none"/>'));

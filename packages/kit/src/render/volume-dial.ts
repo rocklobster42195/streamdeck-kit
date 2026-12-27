@@ -14,7 +14,7 @@ import { mdiTimerSand } from '@mdi/js';
 /** 'bar' is Stream Deck's own layout (volume-bar.ts), the others are drawn here. */
 export type VolumeDialGauge = 'ring' | 'pie' | 'open' | 'bar';
 
-/** 'transparent' leaves the touch strip's own background visible (an effect behind the dial wins). */
+/** 'transparent' leaves the touch strip's own background visible, also behind an effect's particles or lines. */
 export type StripBackground = 'black' | 'transparent';
 
 export type VolumeDialView = {
@@ -59,7 +59,7 @@ export function renderVolumeDial(v: VolumeDialView): string {
     const parts: string[] = [];
     let scrim = '';
     // undefined = the strip's usual dark fill
-    const fillBehind = v.stripBackground === 'transparent' && !v.underlay ? 'none' : undefined;
+    const fillBehind = v.stripBackground === 'transparent' ? 'none' : undefined;
 
     if (v.saved) {
         parts.push(mdi('M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z', cx - 38, 12, 76, SAVED));

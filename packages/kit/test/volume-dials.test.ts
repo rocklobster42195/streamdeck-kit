@@ -121,7 +121,7 @@ describe('VolumeDials looks', () => {
         expect(images).toHaveLength(0);
     });
 
-    it('transparent: no dark fill behind the dial, except under a Panorama slice', () => {
+    it('transparent: no dark fill behind the dial, a shadow instead, or the scrims over a Panorama slice', () => {
         const fake = fakeBoard({ volume: 34, muted: false });
         const images: string[] = [];
         let underlay: string | undefined = undefined;
@@ -137,8 +137,11 @@ describe('VolumeDials looks', () => {
         expect(images.at(-1)).toContain('fill="#0a0a0a"');
         d.show('a', { stripBackground: 'transparent' });
         expect(images.at(-1)).not.toContain('#0a0a0a');
+        expect(images.at(-1)).toContain('strip-shadow');
         underlay = '<g id="slice"/>';
         d.show('a', { stripBackground: 'transparent' });
-        expect(images.at(-1)).toContain('#0a0a0a');
+        expect(images.at(-1)).not.toContain('#0a0a0a');
+        expect(images.at(-1)).not.toContain('strip-shadow');
+        expect(images.at(-1)).toContain('fill="#000" opacity=');
     });
 });
