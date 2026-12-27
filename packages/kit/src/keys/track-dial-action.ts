@@ -12,6 +12,8 @@ import streamDeck, {
     type WillDisappearEvent,
 } from '@elgato/streamdeck';
 import type { JsonObject, JsonValue } from '@elgato/utils';
+import { alertReason } from '../render/alert-reason.js';
+import { FeedbackPainter } from '../render/feedback-painter.js';
 import { TrackDials, type TrackDialSettings, type TrackDialsOptions } from '../transport/track-dials.js';
 
 type Settings = TrackDialSettings & JsonObject;
@@ -35,7 +37,7 @@ export type TrackDialActionOptions<S extends Settings> = Omit<TrackDialsOptions,
 };
 
 export class TrackDialAction<S extends Settings = Settings> extends SingletonAction<S> {
-    private readonly shown = new Map<string, { action: DialAction<S>; settings: S; image?: string }>();
+    private readonly shown = new Map<string, { action: DialAction<S>; settings: S; feedback: FeedbackPainter; image?: string }>();
     protected readonly dials: TrackDials;
 
     constructor(private readonly options: TrackDialActionOptions<S>) {
@@ -69,12 +71,17 @@ export class TrackDialAction<S extends Settings = Settings> extends SingletonAct
             settings = migrated;
             void ev.action.setSettings(migrated);
         }
-        this.shown.set(ev.action.id, { action: ev.action, settings });
+        const { action } = ev;
+        const send = (image?: string) =>
+            action.setFeedback({ 'full-canvas': image ?? '', ...this.options.feedback }).catch((e) => streamDeck.logger.warn('[track-dial] setFeedback failed', e));
+        this.shown.get(action.id)?.feedback.dispose();
+        this.shown.set(action.id, { action, settings, feedback: new FeedbackPainter(send, { width: 200, height: 100 }) });
         this.options.onShown?.(ev.action, settings);
         this.dials.show(ev.action.id, settings);
     }
 
     override onWillDisappear(ev: WillDisappearEvent<S>): void {
+        this.shown.get(ev.action.id)?.feedback.dispose();
         this.shown.delete(ev.action.id);
         this.dials.hide(ev.action.id);
         this.options.onHidden?.(ev.action.id);
@@ -100,12 +107,12 @@ export class TrackDialAction<S extends Settings = Settings> extends SingletonAct
         await this.run(ev.action, () => this.dials.playPause(ev.action.id));
     }
 
-    private async run(action: { showAlert(): Promise<void> }, fn: () => Promise<void>): Promise<void> {
+    private async run(action: { id: string }, fn: () => Promise<void>): Promise<void> {
         try {
             await fn();
         } catch (e) {
             streamDeck.logger.warn('[track-dial] failed', e);
-            await action.showAlert();
+            this.shown.get(action.id)?.feedback.alert(alertReason(e));
         }
     }
 
@@ -115,6 +122,6 @@ export class TrackDialAction<S extends Settings = Settings> extends SingletonAct
         if (!this.dials.player(id)) image = this.options.unavailable?.(s.settings) ?? image;
         if (image === s.image) return;
         s.image = image;
-        void s.action.setFeedback({ 'full-canvas': image, ...this.options.feedback }).catch((e) => streamDeck.logger.warn('[track-dial] setFeedback failed', e));
+        s.feedback.draw(image);
     }
 }

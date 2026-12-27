@@ -11,13 +11,19 @@ const HOURGLASS_TRANSFORM = `translate(${HOURGLASS.x} ${HOURGLASS.y}) scale(${(H
 
 export type StatusKind = 'loading' | 'failed';
 
-const COLORS: Record<StatusKind, string> = { loading: '#e0e0e0', failed: '#ff6b6b' };
+/** The colour of an error's symbol in the corner. */
+export const BADGE_ERROR = '#ff6b6b';
+const COLORS: Record<StatusKind, string> = { loading: '#e0e0e0', failed: BADGE_ERROR };
 const ICONS: Record<StatusKind, string> = { loading: mdiTimerSand, failed: mdiAlertCircle };
 
 /** A small badge with its icon, top-left at (x, y), `size` px. */
 export function statusBadge(kind: StatusKind, x: number, y: number, size = 16): string {
     return badge(ICONS[kind], COLORS[kind], x, y, size);
 }
+
+/** Where an error's badge sits: top left on a 144 px key, bottom left on a 200 × 100 dial strip. */
+export const KEY_BADGE = { x: 10, y: 10, size: 22 } as const;
+export const DIAL_BADGE = { x: 4, y: 80, size: 16 } as const;
 
 /** The same badge with the "offline" cloud: an error is always shown in the same spot, in the same look. */
 export function offlineBadge(x: number, y: number, size = 16): string {
@@ -42,15 +48,15 @@ export function keyLoadingGlyph(): string {
 
 /** The badge on a 144 px key, top left (an error is always in the same place). */
 export function keyStatusBadge(kind: StatusKind): string {
-    return statusBadge(kind, 10, 10, 22);
+    return statusBadge(kind, KEY_BADGE.x, KEY_BADGE.y, KEY_BADGE.size);
 }
 
 /** "Offline" on a 144 px key: the same spot and look as a failed command (top left). */
 export function keyOfflineBadge(): string {
-    return offlineBadge(10, 10, 22);
+    return offlineBadge(KEY_BADGE.x, KEY_BADGE.y, KEY_BADGE.size);
 }
 
 /** "Offline" on a 200 × 100 dial strip: bottom left, where the dials show a failed command. */
 export function dialOfflineBadge(): string {
-    return offlineBadge(4, 80);
+    return offlineBadge(DIAL_BADGE.x, DIAL_BADGE.y, DIAL_BADGE.size);
 }

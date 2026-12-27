@@ -14,6 +14,8 @@ export * from './cover-fade.js';
 export * from './gauge/index.js';
 export * from './device-frame.js';
 export * from './feedback.js';
+export * from './feedback-painter.js';
+export * from './alert-reason.js';
 export * from './key-style.js';
 export * from './level-strip.js';
 export * from './volume-display.js';

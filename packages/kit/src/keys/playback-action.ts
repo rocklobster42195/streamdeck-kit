@@ -3,6 +3,8 @@
 // acts on press. A plugin gives it its UUID and players, as PlayPauseKeyAction.
 import streamDeck, { SingletonAction, type DidReceiveSettingsEvent, type KeyAction, type KeyDownEvent, type KeyUpEvent, type WillAppearEvent, type WillDisappearEvent } from '@elgato/streamdeck';
 import type { JsonObject } from '@elgato/utils';
+import { alertReason } from '../render/alert-reason.js';
+import { FeedbackPainter } from '../render/feedback-painter.js';
 import { PlaybackKeys, type PlaybackKeySettings, type PlaybackKeysOptions } from '../transport/playback-keys.js';
 import { LONG_PRESS_MS } from '../util/long-press.js';
 
@@ -16,7 +18,7 @@ export type PlaybackControlKeyActionOptions<S extends Settings> = Omit<PlaybackK
 };
 
 export class PlaybackControlKeyAction<S extends Settings = Settings> extends SingletonAction<S> {
-    private readonly shown = new Map<string, { action: KeyAction<S>; settings: S; image?: string; title?: string }>();
+    private readonly shown = new Map<string, { action: KeyAction<S>; settings: S; feedback: FeedbackPainter; image?: string; title?: string }>();
     private readonly holds = new Map<string, ReturnType<typeof setTimeout>>();
     /** Keys whose press already switched seek mode (their release does nothing more). */
     private readonly heldIntoSeek = new Set<string>();
@@ -47,7 +49,9 @@ export class PlaybackControlKeyAction<S extends Settings = Settings> extends Sin
             settings = migrated;
             void ev.action.setSettings(migrated);
         }
-        this.shown.set(ev.action.id, { action: ev.action, settings });
+        const { action } = ev;
+        this.shown.get(action.id)?.feedback.dispose();
+        this.shown.set(action.id, { action, settings, feedback: new FeedbackPainter((image) => action.setImage(image)) });
         this.keys.show(ev.action.id, settings);
     }
 
@@ -55,6 +59,7 @@ export class PlaybackControlKeyAction<S extends Settings = Settings> extends Sin
         clearTimeout(this.holds.get(ev.action.id));
         this.holds.delete(ev.action.id);
         this.heldIntoSeek.delete(ev.action.id);
+        this.shown.get(ev.action.id)?.feedback.dispose();
         this.shown.delete(ev.action.id);
         this.keys.hide(ev.action.id);
     }
@@ -77,7 +82,7 @@ export class PlaybackControlKeyAction<S extends Settings = Settings> extends Sin
             setTimeout(() => {
                 this.holds.delete(id);
                 this.heldIntoSeek.add(id);
-                if (!this.keys.toggleSeek(id)) void ev.action.showAlert();
+                if (!this.keys.toggleSeek(id)) this.shown.get(id)?.feedback.alert('unsupported');
             }, LONG_PRESS_MS),
         );
     }
@@ -92,12 +97,12 @@ export class PlaybackControlKeyAction<S extends Settings = Settings> extends Sin
         await this.run(ev.action, id);
     }
 
-    private async run(action: { showAlert(): Promise<void> }, id: string): Promise<void> {
+    private async run(action: { id: string }, id: string): Promise<void> {
         try {
             await this.keys.press(id);
         } catch (e) {
             streamDeck.logger.warn('[playback] press failed', e);
-            await action.showAlert();
+            this.shown.get(action.id)?.feedback.alert(alertReason(e));
         }
     }
 
@@ -113,7 +118,7 @@ export class PlaybackControlKeyAction<S extends Settings = Settings> extends Sin
         }
         if (image !== s.image) {
             s.image = image;
-            void s.action.setImage(image);
+            s.feedback.draw(image);
         }
         if (title !== s.title) {
             s.title = title;

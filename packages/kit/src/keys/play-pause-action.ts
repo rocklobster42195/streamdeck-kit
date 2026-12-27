@@ -5,6 +5,8 @@
 import streamDeck, { SingletonAction, type DidReceiveSettingsEvent, type KeyAction, type KeyDownEvent, type KeyUpEvent, type WillAppearEvent, type WillDisappearEvent } from '@elgato/streamdeck';
 import type { JsonObject } from '@elgato/utils';
 import type { Player } from '../players/players.js';
+import { alertReason } from '../render/alert-reason.js';
+import { FeedbackPainter } from '../render/feedback-painter.js';
 import { PlayPauseKeys, tapWindow, type PlayPauseKeySettings, type PlayPauseKeysOptions } from '../transport/play-pause-keys.js';
 import { TapCounter } from '../util/tap-counter.js';
 
@@ -22,7 +24,7 @@ export type PlayPauseKeyActionOptions<S extends Settings> = Omit<PlayPauseKeysOp
 };
 
 export class PlayPauseKeyAction<S extends Settings = Settings> extends SingletonAction<S> {
-    private readonly shown = new Map<string, { action: KeyAction<S>; settings: S; image?: string; title?: string }>();
+    private readonly shown = new Map<string, { action: KeyAction<S>; settings: S; feedback: FeedbackPainter; image?: string; title?: string }>();
     protected readonly keys: PlayPauseKeys;
     private readonly taps = new TapCounter();
 
@@ -51,12 +53,15 @@ export class PlayPauseKeyAction<S extends Settings = Settings> extends Singleton
             settings = migrated;
             void ev.action.setSettings(migrated);
         }
-        this.shown.set(ev.action.id, { action: ev.action, settings });
+        const { action } = ev;
+        this.shown.get(action.id)?.feedback.dispose();
+        this.shown.set(action.id, { action, settings, feedback: new FeedbackPainter((image) => action.setImage(image)) });
         this.keys.show(ev.action.id, settings);
     }
 
     override onWillDisappear(ev: WillDisappearEvent<S>): void {
         this.taps.cancel(ev.action.id);
+        this.shown.get(ev.action.id)?.feedback.dispose();
         this.shown.delete(ev.action.id);
         this.keys.hide(ev.action.id);
     }
@@ -85,12 +90,12 @@ export class PlayPauseKeyAction<S extends Settings = Settings> extends Singleton
         });
     }
 
-    private async run(action: { showAlert(): Promise<void> }, fn: () => Promise<void>): Promise<void> {
+    private async run(action: { id: string }, fn: () => Promise<void>): Promise<void> {
         try {
             await fn();
         } catch (e) {
             streamDeck.logger.warn('[play-pause] press failed', e);
-            await action.showAlert();
+            this.shown.get(action.id)?.feedback.alert(alertReason(e));
         }
     }
 
@@ -107,7 +112,7 @@ export class PlayPauseKeyAction<S extends Settings = Settings> extends Singleton
         }
         if (image !== s.image) {
             s.image = image;
-            void s.action.setImage(image);
+            s.feedback.draw(image);
         }
         if (title !== s.title) {
             s.title = title;

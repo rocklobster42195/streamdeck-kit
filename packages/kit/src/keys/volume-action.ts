@@ -2,6 +2,8 @@
 // plugin gives it its UUID and players.
 import streamDeck, { SingletonAction, type DidReceiveSettingsEvent, type KeyAction, type KeyDownEvent, type KeyUpEvent, type WillAppearEvent, type WillDisappearEvent } from '@elgato/streamdeck';
 import type { JsonObject } from '@elgato/utils';
+import { alertReason } from '../render/alert-reason.js';
+import { FeedbackPainter } from '../render/feedback-painter.js';
 import { VolumeKeys, type VolumeKeySettings, type VolumeKeysOptions } from '../transport/volume-keys.js';
 import { LONG_PRESS_MS } from '../util/long-press.js';
 
@@ -15,7 +17,7 @@ export type VolumeKeyActionOptions<S extends Settings> = Omit<VolumeKeysOptions,
 };
 
 export class VolumeKeyAction<S extends Settings = Settings> extends SingletonAction<S> {
-    private readonly shown = new Map<string, { action: KeyAction<S>; settings: S; image?: string; title?: string }>();
+    private readonly shown = new Map<string, { action: KeyAction<S>; settings: S; feedback: FeedbackPainter; image?: string; title?: string }>();
     protected readonly keys: VolumeKeys;
     private readonly holds = new Map<string, ReturnType<typeof setTimeout>>();
     private readonly longDone = new Set<string>();
@@ -50,7 +52,9 @@ export class VolumeKeyAction<S extends Settings = Settings> extends SingletonAct
             settings = migrated;
             void ev.action.setSettings(migrated);
         }
-        this.shown.set(ev.action.id, { action: ev.action, settings });
+        const { action } = ev;
+        this.shown.get(action.id)?.feedback.dispose();
+        this.shown.set(action.id, { action, settings, feedback: new FeedbackPainter((image) => action.setImage(image)) });
         this.keys.show(ev.action.id, settings);
     }
 
@@ -58,6 +62,7 @@ export class VolumeKeyAction<S extends Settings = Settings> extends SingletonAct
         clearTimeout(this.holds.get(ev.action.id));
         this.holds.delete(ev.action.id);
         this.longDone.delete(ev.action.id);
+        this.shown.get(ev.action.id)?.feedback.dispose();
         this.shown.delete(ev.action.id);
         this.keys.hide(ev.action.id);
     }
@@ -94,12 +99,12 @@ export class VolumeKeyAction<S extends Settings = Settings> extends SingletonAct
         await this.run(ev.action, () => this.keys.press(id));
     }
 
-    private async run(action: { showAlert(): Promise<void> }, fn: () => Promise<void>): Promise<void> {
+    private async run(action: { id: string }, fn: () => Promise<void>): Promise<void> {
         try {
             await fn();
         } catch (e) {
             streamDeck.logger.warn('[volume] press failed', e);
-            await action.showAlert();
+            this.shown.get(action.id)?.feedback.alert(alertReason(e));
         }
     }
 
@@ -115,7 +120,7 @@ export class VolumeKeyAction<S extends Settings = Settings> extends SingletonAct
         }
         if (image !== s.image) {
             s.image = image;
-            void s.action.setImage(image);
+            s.feedback.draw(image);
         }
         if (title !== s.title) {
             s.title = title;

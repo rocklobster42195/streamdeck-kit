@@ -13,6 +13,8 @@ import streamDeck, {
 } from '@elgato/streamdeck';
 import type { JsonObject } from '@elgato/utils';
 import { VOLUME_BAR_LAYOUT, type VolumeBarFeedback } from '../render/volume-bar.js';
+import { alertReason } from '../render/alert-reason.js';
+import { FeedbackPainter } from '../render/feedback-painter.js';
 import { VolumeDials, type VolumeDialSettings, type VolumeDialsOptions } from '../transport/volume-dials.js';
 
 type Settings = VolumeDialSettings & JsonObject;
@@ -34,7 +36,7 @@ export type VolumeDialActionOptions<S extends Settings> = Omit<VolumeDialsOption
 };
 
 export class VolumeDialAction<S extends Settings = Settings> extends SingletonAction<S> {
-    private readonly shown = new Map<string, { action: DialAction<S>; settings: S; image?: string }>();
+    private readonly shown = new Map<string, { action: DialAction<S>; settings: S; feedback: FeedbackPainter; image?: string }>();
     protected readonly dials: VolumeDials;
 
     constructor(private readonly options: VolumeDialActionOptions<S>) {
@@ -74,7 +76,10 @@ export class VolumeDialAction<S extends Settings = Settings> extends SingletonAc
             settings = migrated;
             void ev.action.setSettings(migrated);
         }
-        this.shown.set(ev.action.id, { action: ev.action, settings });
+        const { action } = ev;
+        const send = (image?: string) => action.setFeedback({ 'full-canvas': image ?? '' }).catch((e) => streamDeck.logger.warn('[volume-dial] setFeedback failed', e));
+        this.shown.get(action.id)?.feedback.dispose();
+        this.shown.set(action.id, { action, settings, feedback: new FeedbackPainter(send, { width: 200, height: 100 }) });
         // Before anything draws: the manifest's layout is the canvas, so only the bar needs a switch
         if (settings.gauge === 'bar') this.layout(ev.action, VOLUME_BAR_LAYOUT);
         this.options.onShown?.(ev.action, settings);
@@ -82,6 +87,7 @@ export class VolumeDialAction<S extends Settings = Settings> extends SingletonAc
     }
 
     override onWillDisappear(ev: WillDisappearEvent<S>): void {
+        this.shown.get(ev.action.id)?.feedback.dispose();
         this.shown.delete(ev.action.id);
         this.dials.hide(ev.action.id);
         this.options.onHidden?.(ev.action.id);
@@ -95,6 +101,7 @@ export class VolumeDialAction<S extends Settings = Settings> extends SingletonAc
         const isBar = s.settings.gauge === 'bar';
         if (wasBar !== isBar) {
             s.image = undefined;
+            s.feedback.dispose();
             this.layout(ev.action, isBar ? VOLUME_BAR_LAYOUT : CANVAS_LAYOUT);
         }
         this.options.onSettings?.(ev.action, s.settings);
@@ -117,12 +124,15 @@ export class VolumeDialAction<S extends Settings = Settings> extends SingletonAc
         await this.run(ev.action, () => this.dials.recall(ev.action.id));
     }
 
-    private async run(action: { showAlert(): Promise<void> }, fn: () => Promise<void>): Promise<void> {
+    private async run(action: { id: string; showAlert(): Promise<void> }, fn: () => Promise<void>): Promise<void> {
         try {
             await fn();
         } catch (e) {
             streamDeck.logger.warn('[volume-dial] failed', e);
-            await action.showAlert();
+            const s = this.shown.get(action.id);
+            // The bar look is Stream Deck's own layout, without a picture to draw on
+            if (!s || s.settings.gauge === 'bar') await action.showAlert();
+            else s.feedback.alert(alertReason(e));
         }
     }
 
@@ -142,6 +152,6 @@ export class VolumeDialAction<S extends Settings = Settings> extends SingletonAc
         if (!this.dials.player(id)) image = this.options.unavailable?.(s.settings) ?? image;
         if (image === s.image) return;
         s.image = image;
-        void s.action.setFeedback({ 'full-canvas': image }).catch((e) => streamDeck.logger.warn('[volume-dial] setFeedback failed', e));
+        s.feedback.draw(image);
     }
 }

@@ -255,6 +255,24 @@ playFeedback(action.id, action, "ok", { color: "#F7A600", background: "#111111",
 
 A disc in the colour grows from the centre and a white check mark draws itself in it ("alert": an exclamation mark on Monza red); after about 0.7 s `restore()` brings the key's own image back. `feedbackFrame(kind, p, opts)` draws a single frame (0 ≤ p ≤ 1). For a dial, pass `width: 200, height: 100` and an adapter that calls `setFeedback({ "full-canvas": image })`. Defaults come from the standard colours: Yellow Sea for "ok", Monza for "alert".
 
+`FeedbackPainter` does more, and keeps the key's own picture: everything the key draws goes through it.
+
+```ts
+import { alertReason, FeedbackPainter } from "@rocklobster42195/streamdeck-kit";
+
+const feedback = new FeedbackPainter((image) => action.setImage(image), { color: "#F7A600" });
+feedback.draw(image); // instead of action.setImage(image), always
+try {
+    await play();
+    feedback.ok();
+} catch (e) {
+    feedback.alert(alertReason(e));
+}
+feedback.dispose(); // when the key disappears
+```
+
+`ok()` plays the check mark over the darkened picture. `alert(reason)` shows a red disc with the reason's symbol (`offline`, `timeout`, `unplayable`, `unsupported`; "!" without one), which then shrinks into the corner, turns into the badge that `keyOfflineBadge()` and `keyStatusBadge("failed")` draw there, and stays for 5 seconds over whatever the key draws meanwhile. `alertReason(error)` reads the reason from an error's code or message. For a dial strip pass `width: 200, height: 100` and a function that calls `setFeedback`. The shared key and dial actions (`/keys`) use it for their errors.
+
 
 ## Property inspector kit
 

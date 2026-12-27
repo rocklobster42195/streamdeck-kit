@@ -4,6 +4,16 @@ All notable changes to `@rocklobster42195/streamdeck-kit`. The format follows [K
 
 ## [Unreleased]
 
+### Added
+
+- **`FeedbackPainter`**: the check mark and the alert over the key's own, darkened picture instead of a black key. An alert names its reason with a symbol (no connection, no answer, can't be played, not possible), then shrinks into the corner where errors are shown, turns into the same small badge, and stays there for 5 seconds while the key goes on drawing. `alertReason` finds the reason of an error, `ALERT_ICONS` has the symbols.
+
+### Changed
+
+- **The shared Play/Pause, Playback Control and Volume keys and the Track and Volume dials** show errors this way instead of with Stream Deck's yellow triangle. The Volume dial's bar look keeps the triangle: it is Stream Deck's own layout, without a picture to draw on.
+
+For plugins: nothing to do for the shared actions; `playFeedback` and `feedbackFrame` work as before.
+
 ## [0.1.0-alpha.47] — 2026-12-27
 
 ### Added
