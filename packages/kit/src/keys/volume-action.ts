@@ -3,11 +3,9 @@
 import streamDeck, { SingletonAction, type DidReceiveSettingsEvent, type KeyAction, type KeyDownEvent, type KeyUpEvent, type WillAppearEvent, type WillDisappearEvent } from '@elgato/streamdeck';
 import type { JsonObject } from '@elgato/utils';
 import { VolumeKeys, type VolumeKeySettings, type VolumeKeysOptions } from '../transport/volume-keys.js';
+import { LONG_PRESS_MS } from '../util/long-press.js';
 
 type Settings = VolumeKeySettings & JsonObject;
-
-/** How long a press must be held to set the preset volume (on keys that have one). */
-const LONG_PRESS_MS = 500;
 
 export type VolumeKeyActionOptions<S extends Settings> = Omit<VolumeKeysOptions, 'draw' | 'rowColor'> & {
     rowColor?: (deviceId: string) => string | undefined;

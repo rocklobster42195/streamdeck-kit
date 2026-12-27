@@ -6,6 +6,9 @@ import { mdiHelpCircleOutline } from '@mdi/js';
 import { keyOfflineBadge } from '../render/status-badge.js';
 import { KEY_SIZE, keyCaption, keyIcon, keySvg } from '../render/key-style.js';
 
+export * from './browse.js';
+export * from './browse-key.js';
+
 export type StateOption = {
     /** What the plugin sends or matches ("1", "low", a device id). */
     value: string;

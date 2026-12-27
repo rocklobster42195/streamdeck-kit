@@ -4,11 +4,9 @@
 import streamDeck, { SingletonAction, type DidReceiveSettingsEvent, type KeyAction, type KeyDownEvent, type KeyUpEvent, type WillAppearEvent, type WillDisappearEvent } from '@elgato/streamdeck';
 import type { JsonObject } from '@elgato/utils';
 import { PlaybackKeys, type PlaybackKeySettings, type PlaybackKeysOptions } from '../transport/playback-keys.js';
+import { LONG_PRESS_MS } from '../util/long-press.js';
 
 type Settings = PlaybackKeySettings & JsonObject;
-
-/** How long Next/Previous must be held to switch seek mode. */
-const LONG_PRESS_MS = 500;
 
 export type PlaybackControlKeyActionOptions<S extends Settings> = Omit<PlaybackKeysOptions, 'draw' | 'rowColor'> & {
     rowColor?: (deviceId: string) => string | undefined;

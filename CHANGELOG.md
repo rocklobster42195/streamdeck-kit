@@ -4,6 +4,13 @@ All notable changes to `@rocklobster42195/streamdeck-kit`. The format follows [K
 
 ## [Unreleased]
 
+### Added
+
+- **Browsing on a Multi-state key** (from Home Assistant Controller): short presses look through the states without switching anything, holding the key selects the one shown, and after 5 seconds without a press the key shows the real state again. `Browse` keeps track per key; `renderBrowseKey` draws the state looked at with a pulsing frame that fills while the key is held; `browseMarks` is that frame and the dots alone, for a key with a picture of its own.
+- `LongPress` and `LONG_PRESS_MS` (half a second) tell a long press from a short one; `pulseAt` is the opacity of something pulsing.
+
+For plugins: nothing changes by itself, a key browses only when the plugin uses these parts.
+
 ## [0.1.0-alpha.46] — 2026-12-27
 
 ### Fixed
