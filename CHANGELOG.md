@@ -4,6 +4,10 @@ All notable changes to `@rocklobster42195/streamdeck-kit`. The format follows [K
 
 ## [Unreleased]
 
+### Fixed
+
+- **Property inspectors in OpenDeck got no answers from the plugin** (connection status stuck at "connecting", empty lists). OpenDeck loads the property inspectors of all keys in the background; `PiBridge` now keeps their requests and answers them when the property inspector appears. One that is shown again gets the current state.
+
 ## [0.1.0-alpha.45] — 2026-12-26
 
 ### Added

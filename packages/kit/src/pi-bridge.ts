@@ -15,6 +15,9 @@ export type PiRequestHandler = (msg: JsonObject & { event: string }, actionId: s
 /** A message the plugin pushes to the PI; pushes are deduplicated per `event`. */
 export type PiPushMessage = JsonObject & { event: string };
 
+/** Requests kept per hidden PI; a page that reloads in the background repeats its own, the oldest go first. */
+const MAX_WAITING = 50;
+
 export class PiBridge {
     private visibleActionId: string | undefined;
     private readonly previews = new Map<string, unknown>();
@@ -22,6 +25,14 @@ export class PiBridge {
     private readonly optionProviders = new Map<string, OptionsProvider>();
     private readonly handlers = new Map<string, PiRequestHandler>();
     private readonly pushers: (() => PiPushMessage[])[] = [];
+    /**
+     * Requests of PIs that aren't visible, by action. OpenDeck loads the PIs of all keys in the
+     * background and shows one later, but the SDK only sends to the visible one: an answer before
+     * that would be lost, and the page doesn't ask again.
+     */
+    private readonly waiting = new Map<string, (JsonObject & { event: string })[]>();
+    /** Actions whose PI has asked for the state: such a page may still be loaded when it appears again. */
+    private readonly loaded = new Set<string>();
     private pushTimer: ReturnType<typeof setTimeout> | undefined;
 
     /** The action whose PI is open, if any. */
@@ -48,6 +59,7 @@ export class PiBridge {
         streamDeck.ui.onDidAppear((ev) => {
             this.visibleActionId = ev.action.id;
             this.lastSent.clear();
+            void this.appeared(ev.action.id);
         });
         streamDeck.ui.onDidDisappear((ev) => {
             if (this.visibleActionId === ev.action.id) this.visibleActionId = undefined;
@@ -63,6 +75,8 @@ export class PiBridge {
 
     forget(actionId: string): void {
         this.previews.delete(actionId);
+        this.waiting.delete(actionId);
+        this.loaded.delete(actionId);
     }
 
     /** Push the plugin's state soon; bursts of changes are coalesced into one update. */
@@ -80,9 +94,11 @@ export class PiBridge {
     }
 
     private async dispatch(msg: (JsonObject & { event: string }) | undefined, actionId: string): Promise<void> {
+        if (msg?.event && streamDeck.ui.action?.id !== actionId) return this.hold(msg, actionId);
         const kit = msg as KitPiRequest | undefined;
         try {
             if (kit?.event === "pi-ready") {
+                this.loaded.add(actionId);
                 this.visibleActionId = actionId;
                 this.lastSent.clear();
                 this.pushAll();
@@ -94,6 +110,21 @@ export class PiBridge {
         } catch (e) {
             kitLog().warn(`[pi] request "${msg?.event}" failed`, e);
         }
+    }
+
+    private hold(msg: JsonObject & { event: string }, actionId: string): void {
+        const queue = this.waiting.get(actionId) ?? [];
+        queue.push(msg);
+        if (queue.length > MAX_WAITING) queue.shift();
+        this.waiting.set(actionId, queue);
+    }
+
+    /** Answer what the PI asked while it was hidden; one that was open before gets the current state. */
+    private async appeared(actionId: string): Promise<void> {
+        const queue = this.waiting.get(actionId) ?? [];
+        this.waiting.delete(actionId);
+        if (this.loaded.has(actionId) && !queue.some((m) => m.event === "pi-ready")) this.pushAll();
+        await Promise.all(queue.map((msg) => this.dispatch(msg, actionId)));
     }
 
     private async answerOptions(requestId: number, source: string, params: Record<string, string>): Promise<void> {
