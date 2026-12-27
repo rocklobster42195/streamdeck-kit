@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PanoramaEngine } from '../src/panorama/engine.js';
-import { effectRange, parseColor, scaleToEffect } from '../src/panorama/inputs.js';
+import { effectRange, liftDark, parseColor, scaleToEffect } from '../src/panorama/inputs.js';
 
 describe('effect inputs', () => {
     it('reads colours in the forms HA and text helpers use', () => {
@@ -10,11 +10,32 @@ describe('effect inputs', () => {
         expect(parseColor([255, 136, 0])).toBe('#FF8800');
         expect(parseColor('hs(0, 100)')).toBe('#FF0000');
         expect(parseColor({ h: 120, s: 100 })).toBe('#00FF00');
+        expect(parseColor({ hue: 120, saturation: 100 })).toBe('#00FF00');
+        expect(parseColor('{"r":255,"g":136,"b":0}')).toBe('#FF8800');
+        expect(parseColor('{"state":1}')).toBeUndefined();
+        expect(parseColor('{broken')).toBeUndefined();
         expect(parseColor('Rot')).toBe('#FF0000');
         expect(parseColor('Endeavour')).toBe('#005DA0');
         expect(parseColor('on')).toBeUndefined();
         expect(parseColor('300,0,0')).toBeUndefined();
         expect(parseColor(42)).toBeUndefined();
+    });
+
+    it('reads a lamp\'s x/y: the primaries and the white point', () => {
+        const rgb = (x: number, y: number) => [1, 3, 5].map((i) => parseInt(parseColor({ x, y })!.slice(i, i + 2), 16));
+        const [r, g, b] = rgb(0.7, 0.298);
+        expect(r).toBe(255);
+        expect(Math.max(g, b)).toBeLessThan(90);
+        expect(rgb(0.136, 0.04)[2]).toBe(255);
+        expect(Math.min(...rgb(0.3127, 0.329))).toBeGreaterThan(235);
+        expect(parseColor({ x: 0.3, y: 0 })).toBeUndefined();
+    });
+
+    it('makes only very dark colours brighter, in their hue', () => {
+        for (const c of ['#59A028', '#1B7BD5', '#9E9E9E', '#0000FF', '#FF0000', '#FFFFFF']) expect(liftDark(c)).toBe(c);
+        expect(liftDark('#000080')).toMatch(/^#0000[EF]/);
+        expect(liftDark('#000000')).toMatch(/^#([4-6].)\1\1$/);
+        expect(liftDark('#300000')).toMatch(/^#[6-9A-F].0000$/);
     });
 
     it('scales a number onto an effect setting\'s range, rounded to its step', () => {

@@ -2,7 +2,7 @@
 // in, and a number scaled onto an effect setting's range. Hosts read their sources and pass the
 // results to the Panorama as live settings (see PanoramaEngine.updateLive), which win over the
 // settings the user picked.
-import { hsvToHex, normalizeHex, rgbToHex } from '../pi/color-math.js';
+import { hexToHsv, hexToRgb, hsvToHex, normalizeHex, rgbToHex } from '../pi/color-math.js';
 import { STANDARD_COLORS } from '../pi/standard-colors.js';
 import { effectRegistry } from './registry.js';
 
@@ -24,7 +24,8 @@ const NAMED: Record<string, string> = {
 
 /**
  * A colour as "#RRGGBB" from: "#f80", "#FF8800", "255,136,0", "rgb(255, 136, 0)", [255, 136, 0],
- * "hs(30, 100)" / { h, s } (hue °, saturation %, as HA's hs_color), a colour word or one of the
+ * "hs(30, 100)" / { h, s } / { hue, saturation } (hue °, saturation %, as HA's hs_color), { x, y }
+ * (CIE, as zigbee2mqtt's lamps), any of these as JSON text, a colour word or one of the
  * standard colours' names. Undefined when it isn't a colour.
  */
 export function parseColor(value: unknown): string | undefined {
@@ -33,10 +34,19 @@ export function parseColor(value: unknown): string | undefined {
         const o = value as Record<string, unknown>;
         if ('r' in o && 'g' in o && 'b' in o) return fromNumbers([Number(o.r), Number(o.g), Number(o.b)]);
         if ('h' in o && 's' in o) return fromHs(Number(o.h), Number(o.s));
+        if ('hue' in o && 'saturation' in o) return fromHs(Number(o.hue), Number(o.saturation));
+        if ('x' in o && 'y' in o) return fromXy(Number(o.x), Number(o.y));
         return undefined;
     }
     if (typeof value !== 'string') return undefined;
     const text = value.trim();
+    if (/^[{[]/.test(text)) {
+        try {
+            return parseColor(JSON.parse(text));
+        } catch {
+            return undefined;
+        }
+    }
     const hex = normalizeHex(text);
     if (hex) return hex;
     const hs = /^hs\s*\(\s*([\d.]+)\s*,\s*([\d.]+)\s*\)$/i.exec(text);
@@ -57,6 +67,42 @@ function fromNumbers(n: number[]): string | undefined {
 function fromHs(h: number, s: number): string | undefined {
     if (!Number.isFinite(h) || !Number.isFinite(s)) return undefined;
     return hsvToHex({ h: ((h % 360) + 360) % 360, s: Math.min(1, Math.max(0, s / 100)), v: 1 });
+}
+
+/** A lamp's CIE x/y as the screen shows it at full brightness (wide gamut D65, as Hue and Home Assistant convert it). */
+function fromXy(x: number, y: number): string | undefined {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y <= 0 || x + y > 1) return undefined;
+    const X = x / y;
+    const Z = (1 - x - y) / y;
+    const linear = [X * 1.656492 - 0.354851 - Z * 0.255038, -X * 0.707196 + 1.655397 + Z * 0.036152, X * 0.051713 - 0.121364 + Z * 1.01153].map((c) => Math.max(0, c));
+    const top = Math.max(...linear);
+    if (!(top > 0)) return undefined;
+    const [r, g, b] = linear.map((c) => c / top).map((c) => Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)));
+    return rgbToHex({ r, g, b });
+}
+
+/** Contrast to black that every hue reaches at full brightness (pure blue just does). */
+const MIN_CONTRAST = 2.4;
+
+/**
+ * A colour from outside for drawing on a black key: a very dark one (navy, black) is made just bright
+ * enough to be seen, keeping its hue and saturation; every other one is returned as it is.
+ */
+export function liftDark(hex: string): string {
+    const hsv = hexToHsv(hex);
+    if (!hsv) return hex;
+    let out = hex;
+    for (let v = hsv.v; contrastToBlack(out) < MIN_CONTRAST && v < 1; ) {
+        v = Math.min(1, v + 0.02);
+        out = hsvToHex({ ...hsv, v });
+    }
+    return out;
+}
+
+function contrastToBlack(hex: string): number {
+    const { r, g, b } = hexToRgb(hex)!;
+    const lin = (c: number) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
+    return (0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) + 0.05) / 0.05;
 }
 
 /** The range of one setting of an effect (e.g. savedSpeed of particles), from its settings schema. */

@@ -28,7 +28,8 @@ export function registerStatesCurrent(fn: CurrentValue): void {
  * (multi-state/index.ts): one row per state with its value, a name, a colour and an icon (searched
  * through the plugin's "mdi-icons" list). Values are typed, or with `value-source` picked from the
  * plugin's list (e.g. audio devices; the name then defaults to the item's). Rows can be added, moved
- * up and down, and removed. Stored as [{ value, label?, icon?, color? }].
+ * up and down, and removed. Stored as [{ value, label?, icon?, color? }]. With `auto`, a state's colour
+ * can be "automatic" (stored as "auto"): the plugin decides it.
  */
 export class PiStates extends HTMLElement {
     /** Icon name → path ("" when unknown), from the plugin's icon list. */
@@ -138,10 +139,10 @@ export class PiStates extends HTMLElement {
                 .map(
                     (r, i) => `
                 <div class="pi-state-row" data-i="${i}">
-                    <button type="button" class="pi-icon-button pi-state-icon" title="${escapeHtml(t('kit.state_icon'))}" style="color:${escapeHtml(r.color || COLORS[0])}">${svg(r.icon ? this.paths.get(r.icon) || undefined : undefined) || '+'}</button>
+                    <button type="button" class="pi-icon-button pi-state-icon" title="${escapeHtml(t('kit.state_icon'))}" style="color:${escapeHtml(r.color && r.color !== 'auto' ? r.color : COLORS[0])}">${svg(r.icon ? this.paths.get(r.icon) || undefined : undefined) || '+'}</button>
                     ${this.valueField(r)}
                     <input class="pi-input pi-state-label" type="text" placeholder="${escapeHtml(t('kit.state_label'))}" value="${escapeHtml(r.label ?? '')}"/>
-                    <pi-swatch class="pi-color" value="${escapeHtml(r.color || COLORS[0])}"></pi-swatch>
+                    <pi-swatch class="pi-color"${this.hasAttribute('auto') ? ' auto' : ''} value="${escapeHtml(r.color || COLORS[0])}"></pi-swatch>
                     <button type="button" class="pi-icon-button pi-state-up" title="${escapeHtml(t('kit.state_up'))}" ${i === 0 ? 'disabled' : ''}>↑</button>
                     <button type="button" class="pi-icon-button pi-state-down" title="${escapeHtml(t('kit.state_down'))}" ${i === rows.length - 1 ? 'disabled' : ''}>↓</button>
                     <button type="button" class="pi-icon-button pi-state-remove" title="${escapeHtml(t('kit.threshold_remove'))}">×</button>

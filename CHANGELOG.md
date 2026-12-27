@@ -4,6 +4,12 @@ All notable changes to `@rocklobster42195/streamdeck-kit`. The format follows [K
 
 ## [Unreleased]
 
+### Added
+
+- **"Automatic" as a colour** in `<pi-thresholds base-auto>` (the base colour) and `<pi-states auto>` (each state's colour), stored as `"auto"`, as `<pi-color auto>` does. The plugin decides what it means, e.g. the colour Home Assistant gives.
+- `parseColor` reads a lamp's `{ x, y }` and `{ hue, saturation }` (zigbee2mqtt), and any of its forms as JSON text.
+- `liftDark` makes a very dark colour from outside just bright enough to be seen on a black key, in its own hue.
+
 ## [0.1.0-alpha.48] — 2026-12-27
 
 ### Added

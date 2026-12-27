@@ -1,8 +1,10 @@
 // <pi-thresholds setting="thresholds" [base-setting="color"] [base-default="#F7A600"] [unit="°C" | unit-setting="unit"]
 //                [min-setting="min"] [max-setting="max"] [default-min="0"] [default-max="100"]>
+//                [base-auto]
 // Colour ranges for a value: a base colour (below the first threshold) and any number of
 // "from <value>: <colour>" rows, with a bar that previews them between min and max. Stored as
-// [{ from, color }] sorted by `from` (the kit's Zones without the base).
+// [{ from, color }] sorted by `from` (the kit's Zones without the base). With `base-auto` the base can
+// be "automatic" (stored as "auto", also what an empty setting means); the bar then shows base-default.
 import { escapeHtml } from '../dom.js';
 import { t } from '../i18n.js';
 import { sd } from '../sd-client.js';
@@ -24,9 +26,18 @@ export class PiThresholds extends HTMLElement {
         return Array.isArray(raw) ? (raw as Threshold[]).filter((r) => r && Number.isFinite(Number(r.from)) && typeof r.color === 'string').map((r) => ({ from: Number(r.from), color: r.color })) : [];
     }
 
+    /** The base colour as drawn in the bar. */
     private get base(): string {
         const k = this.getAttribute('base-setting');
-        return String((k && sd.settings[k]) || this.getAttribute('base-default') || '#ffffff');
+        const picked = k && sd.settings[k];
+        return String((picked !== 'auto' && picked) || this.getAttribute('base-default') || '#ffffff');
+    }
+
+    /** What the base's swatch shows: the colour, or "auto". */
+    private get baseChoice(): string {
+        const k = this.getAttribute('base-setting');
+        const picked = k && sd.settings[k];
+        return this.hasAttribute('base-auto') && (!picked || picked === 'auto') ? 'auto' : this.base;
     }
 
     connectedCallback(): void {
@@ -73,7 +84,7 @@ export class PiThresholds extends HTMLElement {
         this.innerHTML = `
             <div class="pi-thresholds-bar"></div>
             <div class="pi-thresholds-scale"><span></span><span></span></div>
-            ${baseKey ? `<div class="pi-row pi-thresholds-row"><span class="pi-label pi-thresholds-from">${escapeHtml(t('kit.threshold_base'))}</span><pi-swatch class="pi-color" data-base value="${escapeHtml(this.base)}"></pi-swatch></div>` : ''}
+            ${baseKey ? `<div class="pi-row pi-thresholds-row"><span class="pi-label pi-thresholds-from">${escapeHtml(t('kit.threshold_base'))}</span><pi-swatch class="pi-color" data-base${this.hasAttribute('base-auto') ? ' auto' : ''} value="${escapeHtml(this.baseChoice)}"></pi-swatch></div>` : ''}
             ${rows
                 .map(
                     (r, i) => `<div class="pi-row pi-thresholds-row">
