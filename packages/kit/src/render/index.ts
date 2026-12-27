@@ -15,7 +15,7 @@ export * from './gauge/index.js';
 export * from './device-frame.js';
 export * from './feedback.js';
 export * from './feedback-painter.js';
-export { keyBackground, onKeyBackground, setKeyBackground, transparentKey, type KeyBackground } from './key-background.js';
+export { keyBackground, noShadow, onKeyBackground, setKeyBackground, transparentKey, type KeyBackground } from './key-background.js';
 export * from './alert-reason.js';
 export * from './key-style.js';
 export * from './level-strip.js';

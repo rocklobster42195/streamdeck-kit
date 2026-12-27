@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { FeedbackPainter, keyBackground, keyCaption, keyIcon, keySvg, setKeyBackground, transparentKey } from '../src/render/index.js';
+import { FeedbackPainter, keyBackground, keyCaption, keyIcon, keySvg, noShadow, setKeyBackground, transparentKey } from '../src/render/index.js';
 
 const svgOf = (uri?: string) => Buffer.from(String(uri).split(',')[1], 'base64').toString();
 const uri = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
@@ -36,11 +36,25 @@ describe('transparentKey', () => {
         expect(transparentKey(keySvg([icon], '#0a0a0a'))).toBeDefined();
     });
 
+    it('rounded grounds, as on a mixer key: black goes, a colour or a pulsing layer of colour stays', () => {
+        const rounded = '<rect width="144" height="144" rx="14" fill="#101010"/>';
+        const key = (parts: string) => uri(`<svg viewBox="0 0 144 144">${parts}${icon}</svg>`);
+        expect(svgOf(transparentKey(key(rounded)))).not.toContain(rounded);
+        expect(transparentKey(key('<rect width="144" height="144" rx="14" fill="#E30018"/>'))).toBeUndefined();
+        expect(transparentKey(key(`${rounded}<rect width="144" height="144" rx="14" fill="#FFDD00" opacity="0.40"/>`))).toBeUndefined();
+    });
+
     it('a cross-fade of two pictures has no ground either, but keeps a dark layer', () => {
         const ground = '<rect width="144" height="144" fill="#101010"/>';
         const svg = svgOf(transparentKey(uri(`<svg viewBox="0 0 144 144">${ground}<g opacity="0.4">${ground}${icon}</g><rect width="144" height="144" fill="#000" opacity="0.55"/></svg>`)));
         expect(svg).not.toContain(ground);
         expect(svg).toContain('fill="#000" opacity="0.55"');
+    });
+
+    it('a part marked with noShadow is in the key, but not in the shadow', () => {
+        const svg = svgOf(transparentKey(keySvg([noShadow('<rect x="4" y="4" width="9" height="9" fill="#3fd47a"/>'), icon])));
+        expect(svg.match(/width="9"/g)).toHaveLength(1);
+        expect(svg.match(/M1 1h2z/g)).toHaveLength(2);
     });
 
     it('a small picture is not in the shadow, but in the key', () => {

@@ -51,6 +51,11 @@ export type LevelStripView = {
     positionBar?: (x: number, y: number, width: number, position: number, color: string) => string;
     /** The Panorama effect's slice behind the dial (SVG fragment), if it shows one. */
     background?: string;
+    /**
+     * The touch strip's own background shows through, also behind an effect's particles or lines. Not in
+     * the classic look, whose meters have a case of their own.
+     */
+    transparent?: boolean;
 };
 
 const MUTED = '#ff5a5a';
@@ -94,6 +99,9 @@ function slimBar(x: number, y: number, width: number, position: number, color: s
     return `<rect x="${x}" y="${y}" width="${width}" height="5" rx="2.5" fill="#2a2b30"/><rect x="${x}" y="${y}" width="${(width * position).toFixed(1)}" height="5" rx="2.5" fill="${color}"/>`;
 }
 
+/** What stripImage fills behind the look; undefined: its usual dark fill. */
+const ground = (v: LevelStripView): string | undefined => (v.transparent ? 'none' : undefined);
+
 /** Ring, pie or open ring with the position, the name and value next to it. */
 function gauge(v: LevelStripView): string {
     const showMute = v.muted && !v.inactive;
@@ -131,7 +139,7 @@ function gauge(v: LevelStripView): string {
     if (v.subName) parts.push(text(100, 51, v.subName, { size: 12, color: '#a4a4aa', maxWidth: 94 }));
     parts.push(showMute ? text(100, y, 'MUTE', { size: 13, weight: 'bold', color: MUTED }) : text(100, y, v.valueText, { size: 14, weight: 'bold', color: v.inactive ? GREY : v.color, maxWidth: 94 }));
     if (v.caption && !showMute) parts.push(text(100, y + 15, v.caption, { size: 10, color: INK_GREY }));
-    return stripImage(parts, undefined, v.background);
+    return stripImage(parts, ground(v), v.background);
 }
 
 function digital(v: LevelStripView): string {
@@ -145,12 +153,13 @@ function digital(v: LevelStripView): string {
     const header = v.header ?? 'plain';
     // "strip": the name line as a coloured band with black or white text; an inverted colour stays
     // dark with frame and text in the colour, as on a console
+    const onPicture = v.transparent || (!!v.background && !isFlat(v.background));
     const invertedBand = header === 'strip' && !!v.inverted && !v.muted;
     const band = header === 'strip' ? (v.muted || v.inactive ? '#3a3a40' : invertedBand ? '#101010' : v.color) : undefined;
     const ink = invertedBand ? v.color : band ? inkOn(band) : undefined;
     const nameX = v.icon ? 32 : 8;
     const nameMax = Math.max(60, 192 - nameX - right - 10);
-    const scrims = v.background && !isFlat(v.background)
+    const scrims = onPicture
         ? [
               band ? '' : v.icon ? shade(2, 4, Math.min(textWidth(name, 14, { bold: true }), nameMax) + 38, 18) : shadeText(nameX, 18, name, 14, { bold: true, maxWidth: nameMax }),
               band ? '' : showMute ? shade(192 - right - 4, 4, right + 8, 18) : shadeText(192, 18, v.valueText, 13, { bold: true, anchor: 'end' }),
@@ -175,7 +184,7 @@ function digital(v: LevelStripView): string {
     if (v.caption && !showMute) parts.push(text(192, 81, v.caption, { size: 9, color: INK_GREY, anchor: 'end' }));
     // A muted channel's meter may still move (it can be metered before the mute); dim it
     if (showMute) parts.push(`<rect x="${bx}" y="30" width="${w}" height="22" fill="#000" opacity="0.45"/>`);
-    return stripImage(parts, undefined, v.background);
+    return stripImage(parts, ground(v), v.background);
 }
 
 function classic(v: LevelStripView): string {
@@ -197,6 +206,6 @@ function classic(v: LevelStripView): string {
 }
 
 /** Not ready (setup, offline, nothing chosen …): an icon, a line and a hint. */
-export function renderLevelMessage(iconPath: string, iconColor: string, label: string, hint: string): string {
-    return stripImage([mdi(iconPath, 16, 34, 32, iconColor), text(60, 46, label, { size: 14, weight: 'bold', maxWidth: 132 }), text(60, 64, hint, { size: 11, color: '#a4a4aa', maxWidth: 132 })]);
+export function renderLevelMessage(iconPath: string, iconColor: string, label: string, hint: string, transparent = false): string {
+    return stripImage([mdi(iconPath, 16, 34, 32, iconColor), text(60, 46, label, { size: 14, weight: 'bold', maxWidth: 132 }), text(60, 64, hint, { size: 11, color: '#a4a4aa', maxWidth: 132 })], transparent ? 'none' : undefined);
 }

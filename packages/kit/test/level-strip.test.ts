@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inkOn, levelStyleShowsMeter, renderLevelStrip, type LevelStripView } from '../src/render/level-strip.js';
+import { inkOn, levelStyleShowsMeter, renderLevelMessage, renderLevelStrip, type LevelStripView } from '../src/render/level-strip.js';
 
 const svg = (uri: string) => Buffer.from(uri.split(',')[1], 'base64').toString();
 const view: LevelStripView = { style: 'digital', name: 'Vocals', valueText: '-3.5 dB', position: 0.7, color: '#E30018', muted: false, levels: [-20, -18], peaks: [-10, -9], vus: [-3, -2] };
@@ -30,6 +30,20 @@ describe('level strip', () => {
             expect(svg(renderLevelStrip({ ...view, style, background: '<g id="fx"/>' }))).toContain('<g id="fx"/>');
         });
     }
+
+    it('transparent: no dark fill (classic keeps its own), boxes only in digital, also behind an effect', () => {
+        const dark = 'height="100" fill="#0a0a0a"/>';
+        for (const style of ['digital', 'ring', 'pie', 'open'] as const) {
+            expect(svg(renderLevelStrip({ ...view, style }))).toContain(dark);
+            expect(svg(renderLevelStrip({ ...view, style, transparent: true }))).not.toContain(dark);
+            expect(svg(renderLevelStrip({ ...view, style, transparent: true })).includes('opacity="0.55"')).toBe(style === 'digital');
+            const fx = { ...view, style, background: '<g id="fx"/>' };
+            expect(svg(renderLevelStrip(fx))).toContain(dark);
+            expect(svg(renderLevelStrip({ ...fx, transparent: true }))).toBe(svg(renderLevelStrip(fx)).replace(dark, 'height="100" fill="none"/>'));
+        }
+        expect(renderLevelStrip({ ...view, style: 'classic', transparent: true })).toBe(renderLevelStrip({ ...view, style: 'classic' }));
+        expect(svg(renderLevelMessage('M1', '#fff', 'Offline', '', true))).not.toContain(dark);
+    });
 
     it('draws an inactive dial grey, without its level, and never as muted', () => {
         const s = svg(renderLevelStrip({ ...view, inactive: true, muted: true, icon: 'data:image/png;base64,AAAA' }));

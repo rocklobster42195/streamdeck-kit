@@ -57,9 +57,17 @@ const RINGS = [
 ];
 const DIRECTIONS = 8;
 
+const NO_SHADOW = 'data-kit-no-shadow';
+
+/**
+ * Marks a part of a key's picture that needs no shadow on a transparent key: one with dark fields of its
+ * own, redrawn many times a second (a meter), where the copies would cost the most. No groups inside.
+ */
+export const noShadow = (svg: string): string => `<g ${NO_SHADOW}="1">${svg}</g>`;
+
 /** The plain grounds of the family's keys: black or nearly black. */
 function isBlack(color: string): boolean {
-    return color === 'black' || /^#(?:[01][0-9a-f]){3}$/i.test(color) || /^#[01]{3}$/.test(color);
+    return color === 'black' || /^#(?:[01][0-9a-f]){3}$/i.test(color) || /^#[01]{3}$/.test(color) || color === 'none';
 }
 
 /** A key's picture without its plain ground, with the shadow; undefined when there is nothing to see through. */
@@ -72,11 +80,13 @@ export function transparentKey(uri: string | undefined): string | undefined {
     if (full('image').test(svg.content)) return undefined;
     // The ground, also a second one inside a cross-fade; a key filled with a colour says something with
     // it ("press again", a new message)
-    const ground = new RegExp(`<rect width="${w}" height="${w}" fill="([^"]*)"\\s*/>`, 'g');
-    if ([...svg.content.matchAll(ground)].some((m) => !isBlack(m[1]))) return undefined;
+    const ground = new RegExp(`<rect width="${w}" height="${w}"(?: rx="[\\d.]+")? fill="([^"]*)"\\s*/>`, 'g');
+    // (also a translucent layer of colour over the whole key, as when it pulses)
+    if ([...svg.content.matchAll(full('rect'))].some((m) => !isBlack(/\bfill="([^"]*)"/.exec(m[0])?.[1] ?? 'black'))) return undefined;
     const drawing = svg.content.replace(ground, '');
     const black = drawing
         .replace(/<defs\b[\s\S]*?<\/defs>/g, '')
+        .replace(new RegExp(`<g ${NO_SHADOW}="1">[\\s\\S]*?</g>`, 'g'), '')
         .replace(/<image\b[^>]*\/>/g, '')
         .replace(full('rect'), '')
         .replace(/\b(fill|stroke)="(?!none)[^"]*"/g, '$1="#000000"');
