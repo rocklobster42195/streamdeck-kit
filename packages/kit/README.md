@@ -389,6 +389,36 @@ override onWillDisappear(ev: WillDisappearEvent): void {
 }
 ```
 
+### Choosing one of several states on one key
+
+Short presses look through the states without switching anything, holding the key selects the one shown. After 5 seconds without a press the key shows the real state again. `Browse` keeps track of it per key, `LongPress` tells the two presses apart, and `renderBrowseKey` draws the state looked at with a pulsing frame that fills while the key is held (`browseMarks` is the frame and the dots alone, for a key with a picture of its own).
+
+```ts
+import { Browse, LongPress, nextIndex, pulseAt, renderBrowseKey } from "@rocklobster42195/streamdeck-kit";
+
+const browse = new Browse();
+const longPress = new LongPress();
+
+onKeyDown(ev) {
+    const id = ev.action.id;
+    browse.down(id);
+    longPress.down(id, () => {
+        const chosen = browse.at(id);
+        browse.end(id);
+        if (chosen !== undefined) select(chosen);
+    });
+}
+
+onKeyUp(ev) {
+    const id = ev.action.id;
+    browse.up(id);
+    if (longPress.up(id)) browse.show(id, nextIndex(browse.at(id) ?? current, states.length));
+}
+
+// While browse.at(id) is defined, redraw about every 50 ms:
+renderBrowseKey({ index, current, count: states.length, icon, color, text, pulse: pulseAt(Date.now()), held: browse.held(id) });
+```
+
 ### A Volume key
 
 The same shape for volume: louder, quieter, mute or a preset, for any player on the deck. A long press on a key that has a preset sets the preset volume.
