@@ -302,7 +302,7 @@ sd.onReady(() => {
   - `<pi-toggle>`: a switch
   - `<pi-field>`: a text or password field
   - `<pi-range>`: a slider
-  - `<pi-choice>`: tiles for choosing one option
+  - `<pi-choice>`: tiles for choosing one option; `LOOK_ICONS` has the symbols for the family's looks (digital, classic, ring, pie, open ring, half ring, bar)
   - `<pi-color>`: a colour setting with the kit's colour picker: a popover with the standard colours (17, around the colour wheel and the greys), the 8 colours picked last (kept in the PI's localStorage), a colour wheel (hue = angle, saturation = distance from the centre) with a brightness slider, and hex and R/G/B fields. Dragging previews, letting go picks. Add `auto` to offer "automatic" (stored as `"auto"`).
   - `<pi-swatch value="#F7A600" [auto]>`: just the swatch that opens the picker. It stands in for `<input type="color">` (same `value`, same `input` and `change` events), so lists of colours (e.g. states, colour ranges) can use the picker without other changes. `openColorPopover(anchor, { value, auto, onInput, onChange })` opens the popover from anything else; `STANDARD_COLORS` and the hex/RGB/HSV helpers (`normalizeHex`, `hexToHsv`, `hsvToHex`, …) are exported too.
   - `<pi-key-color setting="keyColor">`: a key's colour as four tiles, **Grey** (the default), **Cover** (the key's player), **Like Panorama** (the row colour of the key's Stream Deck; left out on a Stream Deck without dials (Stream Deck, Mini, XL, Mobile, Neo, Pedal, Corsair, SCUF), unless the key already uses it) and **Fixed** (with the colour picker). Stored as `grey`, `cover`, `row` or `#RRGGBB`; the plugin turns it into the icon colour with `resolveKeyColor()`.

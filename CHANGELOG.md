@@ -7,6 +7,7 @@ All notable changes to `@rocklobster42195/streamdeck-kit`. The format follows [K
 ### Added
 
 - **`FeedbackPainter`**: the check mark and the alert over the key's own, darkened picture instead of a black key. An alert names its reason with a symbol (no connection, no answer, can't be played, not possible), then shrinks into the corner where errors are shown, turns into the same small badge, and stays there for 5 seconds while the key goes on drawing. `alertReason` finds the reason of an error, `ALERT_ICONS` has the symbols.
+- **`LOOK_ICONS`** (`/pi`): the symbols for choosing a dial's look, each drawn as the touch strip shows it. New: two rows of LEDs with their peaks for "digital" and a VU meter for "classic"; the open ring, half ring and bar come from Sonos Controller and Home Assistant Controller.
 
 ### Changed
 

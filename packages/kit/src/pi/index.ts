@@ -3,6 +3,7 @@ export * from './i18n.js';
 export * from './dom.js';
 export * from './components/index.js';
 export * from './requests.js';
+export { LOOK_ICONS } from './look-icons.js';
 export { initSettingsWindow, isSettingsWindow, openSettingsWindow, settingsWindowShown, showSettingsInline } from './window.js';
 export * from './color-math.js';
 export { STANDARD_COLORS, type NamedColor } from './standard-colors.js';
