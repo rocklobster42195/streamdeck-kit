@@ -4,6 +4,8 @@ All notable changes to `@rocklobster42195/streamdeck-kit`. The format follows [K
 
 ## [Unreleased]
 
+## [0.1.0-alpha.49] — 2026-12-27
+
 ### Added
 
 - **"Automatic" as a colour** in `<pi-thresholds base-auto>` (the base colour) and `<pi-states auto>` (each state's colour), stored as `"auto"`, as `<pi-color auto>` does. The plugin decides what it means, e.g. the colour Home Assistant gives.
