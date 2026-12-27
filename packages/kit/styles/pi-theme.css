@@ -126,7 +126,7 @@ body[data-connection="down"] .pi-needs-connection { opacity: 0.45; pointer-event
 .pi-corners [hidden] { display: none; }
 /* <pi-key-color>: its label and hint sit straight in the card */
 pi-key-color > .pi-label { display: block; padding: 10px 12px 0; }
-pi-key-color > .pi-hint { padding: 0 12px 10px; }
+pi-key-color > .pi-hint, pi-key-background > .pi-hint { padding: 0 12px 10px; }
 pi-key-color > .pi-row { padding-top: 0; }
 /* <pi-multi-tap>: the switch row, then the tap speed with the card's inner spacing */
 pi-multi-tap { display: block; }

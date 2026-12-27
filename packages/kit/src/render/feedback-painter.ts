@@ -5,6 +5,7 @@
 import { mdiAlertCircle } from '@mdi/js';
 import { feedbackMark, FEEDBACK_COLORS, type FeedbackKind } from './feedback.js';
 import { ALERT_ICONS, type AlertReason } from './alert-reason.js';
+import { keyBackground, onKeyBackground, parseSvgUri, transparentKey } from './key-background.js';
 import { BADGE_ERROR, DIAL_BADGE, KEY_BADGE } from './status-badge.js';
 
 const OK_MS = 700;
@@ -38,6 +39,10 @@ export class FeedbackPainter {
     private readonly width: number;
     private readonly height: number;
     private image: string | undefined;
+    /** The present picture for a transparent background, kept while it doesn't change. */
+    private bare: { of: string | undefined; image: string | undefined } | undefined;
+    private readonly unsubscribe: (() => void) | undefined;
+    private drawn = false;
     /** The present picture as SVG, kept while it doesn't change. */
     private inner: { of: string | undefined; svg: string } | undefined;
     private running: { kind: FeedbackKind; icon?: string; start: number } | undefined;
@@ -50,11 +55,33 @@ export class FeedbackPainter {
     ) {
         this.width = options.width ?? SIZE;
         this.height = options.height ?? SIZE;
+        // Only keys have a background to choose; the dials have settings of their own
+        if (this.isKey) {
+            this.unsubscribe = onKeyBackground(() => {
+                if (this.drawn && !this.frames) this.show();
+            });
+        }
+    }
+
+    private get isKey(): boolean {
+        return this.width === this.height;
+    }
+
+    private get transparent(): boolean {
+        return this.isKey && keyBackground() === 'transparent';
+    }
+
+    /** The key's picture as it goes to the deck: with its ground, or without it. */
+    private get picture(): string | undefined {
+        if (!this.transparent) return this.image;
+        if (!this.bare || this.bare.of !== this.image) this.bare = { of: this.image, image: transparentKey(this.image) ?? this.image };
+        return this.bare.image;
     }
 
     /** The key's own picture; undefined: the manifest's. */
     draw(image: string | undefined): void {
         this.image = image;
+        this.drawn = true;
         // The next frame takes it along
         if (!this.frames) this.show();
     }
@@ -71,13 +98,18 @@ export class FeedbackPainter {
 
     /** The key is gone. */
     dispose(): void {
+        this.unsubscribe?.();
+        this.stop();
+    }
+
+    private stop(): void {
         clearInterval(this.frames);
         clearTimeout(this.pause);
         this.frames = this.pause = this.running = undefined;
     }
 
     private play(kind: FeedbackKind, icon?: string): void {
-        this.dispose();
+        this.stop();
         this.running = { kind, icon, start: Date.now() };
         this.animate();
     }
@@ -90,7 +122,7 @@ export class FeedbackPainter {
     private step(): void {
         const ms = Date.now() - this.running!.start;
         const alert = this.running!.kind === 'alert';
-        if (ms >= (alert ? GONE_MS : OK_MS)) this.dispose();
+        if (ms >= (alert ? GONE_MS : OK_MS)) this.stop();
         else if (alert && ms >= SHRUNK_MS && ms < ALERT_MS) {
             // It stands still in the corner: only the key's own pictures are drawn
             clearInterval(this.frames);
@@ -101,7 +133,7 @@ export class FeedbackPainter {
     }
 
     private show(): void {
-        const image = this.running ? this.compose(Date.now() - this.running.start) : this.image;
+        const image = this.running ? this.compose(Date.now() - this.running.start) : this.picture;
         try {
             void Promise.resolve(this.send(image)).catch(() => {});
         } catch {
@@ -112,10 +144,12 @@ export class FeedbackPainter {
     private compose(ms: number): string {
         const { kind, icon } = this.running!;
         const [dim, mark] = kind === 'ok' ? this.okLayer(ms) : this.alertLayer(ms, icon);
-        if (this.inner?.of !== this.image || !this.inner) this.inner = { of: this.image, svg: pictureSvg(this.image, this.width, this.height) };
+        const picture = this.picture;
+        if (!this.inner || this.inner.of !== picture) this.inner = { of: picture, svg: pictureSvg(picture, this.width, this.height) };
         const { width: w, height: h } = this;
         const shade = dim > 0 ? `<rect width="${w}" height="${h}" fill="#000000" opacity="${dim.toFixed(3)}"/>` : '';
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#000000"/>${this.inner.svg}${shade}${mark}</svg>`;
+        const ground = this.transparent ? '' : `<rect width="${w}" height="${h}" fill="#000000"/>`;
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${ground}${this.inner.svg}${shade}${mark}</svg>`;
         return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
     }
 
@@ -168,12 +202,8 @@ function pictureSvg(uri: string | undefined, width: number, height: number): str
     // A path to one of the plugin's files can't be drawn into an SVG
     if (!uri?.startsWith('data:')) return '';
     if (!uri.startsWith('data:image/svg+xml')) return `<image href="${uri}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice"/>`;
-    const data = uri.slice(uri.indexOf(',') + 1);
-    const svg = uri.slice(0, uri.indexOf(',')).includes(';base64') ? Buffer.from(data, 'base64').toString() : decodeURIComponent(data);
-    const open = /<svg\b[^>]*>/.exec(svg);
-    const end = svg.lastIndexOf('</svg>');
-    if (!open || end < 0) return '';
-    const own = Number(/viewBox="0 0 ([\d.]+)/.exec(open[0])?.[1] ?? /\bwidth="([\d.]+)"/.exec(open[0])?.[1] ?? width);
-    const content = svg.slice(open.index + open[0].length, end);
-    return own === width ? content : `<g transform="scale(${(width / own).toFixed(4)})">${content}</g>`;
+    const svg = parseSvgUri(uri);
+    if (!svg) return '';
+    const own = svg.width ?? width;
+    return own === width ? svg.content : `<g transform="scale(${(width / own).toFixed(4)})">${svg.content}</g>`;
 }
