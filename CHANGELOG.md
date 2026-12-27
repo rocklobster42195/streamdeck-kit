@@ -4,6 +4,8 @@ All notable changes to `@rocklobster42195/streamdeck-kit`. The format follows [K
 
 ## [Unreleased]
 
+## [0.1.0-alpha.51] — 2026-12-27
+
 ### Added
 
 - **Level strip: `transparent`** leaves out the dark fill behind Digital, Ring, Pie and Open ring, so the touch strip's own background shows through; Digital keeps the small dark boxes it has over an effect. Classic stays dark; an effect behind the dial is drawn over the touch strip's background. `renderLevelMessage` has the same as its fifth parameter.
