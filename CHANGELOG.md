@@ -4,6 +4,8 @@ All notable changes to `@rocklobster42195/streamdeck-kit`. The format follows [K
 
 ## [Unreleased]
 
+## [0.1.0-alpha.50] — 2026-12-27
+
 ### Added
 
 - **Transparent background for keys**, one choice for all keys of a plugin: `setKeyBackground("transparent")` leaves out the plain ground, so the background picture of the Stream Deck page shows through, and lays a soft dark shadow under symbols and texts. It works on every picture that goes through `FeedbackPainter` (the shared keys do), and keys on the deck follow at once. A key filled by a cover stays as it is. `<pi-key-background>` is the setting (global setting `keyBackground`, texts in en, de and es).
