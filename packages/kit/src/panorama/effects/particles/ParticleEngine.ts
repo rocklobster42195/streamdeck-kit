@@ -1,4 +1,4 @@
-// Ported from sonos-controller (src/effects/particles/ParticleEngine.ts). Keep both in sync — see the sync rule in CLAUDE.md.
+// Ported from sonos-controller (src/effects/particles/ParticleEngine.ts). Keep both in sync.
 /** One display's slice (a Stream Deck + strip), for leaving out what lies wholly beyond it. */
 const SLICE_W = 200;
 const SLICE_H = 100;

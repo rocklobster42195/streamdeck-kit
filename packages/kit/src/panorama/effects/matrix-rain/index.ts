@@ -1,4 +1,4 @@
-// Ported from sonos-controller (src/effects/matrix-rain/index.ts). Keep both in sync — see the sync rule in CLAUDE.md.
+// Ported from sonos-controller (src/effects/matrix-rain/index.ts). Keep both in sync.
 import type { EffectDefinition, EffectInstance, PanoramaInitContext } from "../../types.js";
 import { encodePngDataUri } from "../../../render/png.js";
 

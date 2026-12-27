@@ -1,4 +1,4 @@
-// Ported from sonos-controller (src/utils/png.ts). Keep both in sync — see the sync rule in CLAUDE.md.
+// Ported from sonos-controller (src/utils/png.ts). Keep both in sync.
 import zlib from "node:zlib";
 
 // Minimal synchronous RGBA PNG encoder — for any effect that needs to embed a raster image via

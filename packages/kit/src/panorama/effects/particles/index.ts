@@ -1,4 +1,4 @@
-// Ported from sonos-controller (src/effects/particles/index.ts). Keep both in sync — see the sync rule in CLAUDE.md.
+// Ported from sonos-controller (src/effects/particles/index.ts). Keep both in sync.
 import { particleEngine } from "./ParticleEngine.js";
 import type { EffectDefinition, EffectInstance, PanoramaInitContext } from "../../types.js";
 

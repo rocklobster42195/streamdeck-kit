@@ -1,4 +1,4 @@
-// Ported from sonos-controller (src/effects/types.ts). Keep both in sync — see the sync rule in CLAUDE.md.
+// Ported from sonos-controller (src/effects/types.ts). Keep both in sync.
 // Shared contract for Panorama Effects. See CONTRIBUTING_EFFECTS.md for the full guide.
 //
 // `id`, `displayName`, `defaultSettings`, and `settingsSchema` on EffectDefinition MUST be

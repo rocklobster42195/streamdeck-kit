@@ -1,4 +1,4 @@
-// Ported from sonos-controller (src/utils/text-width.ts). Keep both in sync — see the sync rule in CLAUDE.md.
+// Ported from sonos-controller (src/utils/text-width.ts). Keep both in sync.
 // True per-glyph advance widths for Arial, in 1/1000 em (Arial is metrically identical to
 // Helvetica; values from the standard Helvetica AFM). The dials' SVG feedback is rasterized by
 // the Stream Deck software using the SYSTEM Arial font, so summing real advance widths matches
